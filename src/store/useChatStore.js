@@ -49,7 +49,18 @@ const useChatStore = create(
     {
       name: 'chat-storage',
       partialize: (state) => ({
-        chats: state.chats,
+        chats: state.chats.map(chat => ({
+          id: chat.id,
+          name: chat.name,
+          avatar: chat.avatar,
+          isGroup: chat.isGroup,
+          messageCount: chat.messageCount,
+          mediaCount: chat.mediaCount,
+          fileCount: chat.fileCount,
+          linkCount: chat.linkCount,
+          isImported: chat.isImported,
+          createdAt: chat.createdAt
+        })),
         selectedChatId: state.selectedChatId
       })
     }

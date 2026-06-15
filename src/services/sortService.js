@@ -10,6 +10,10 @@
  * @returns {Array} Sorted items
  */
 export function sortByDate(items, order = 'desc') {
+  if (!Array.isArray(items)) {
+    console.error('sortByDate: items is not an array', items);
+    return [];
+  }
   return [...items].sort((a, b) => {
     const dateA = new Date(a.timestamp || a.messageTimestamp);
     const dateB = new Date(b.timestamp || b.messageTimestamp);

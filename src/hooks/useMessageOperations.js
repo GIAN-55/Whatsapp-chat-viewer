@@ -20,6 +20,7 @@ export function useMessageOperations() {
     toggleInversion,
     loadMoreMessages,
     resetLoadedCount,
+    setLoadedCount,
     setIsLoading,
     navigateSearchResults,
     getVisibleMessages,
@@ -51,6 +52,7 @@ export function useMessageOperations() {
   const loadChat = (chatId, chatMessages) => {
     setCurrentChatId(chatId);
     setMessages(chatMessages);
+    setLoadedCount(chatMessages.length);
   };
 
   return {
@@ -78,6 +80,7 @@ export function useMessageOperations() {
     goToPreviousResult,
     setIsLoading,
     setMessages,
+    setLoadedCount,
     
     // Filter methods
     filterMessages: getFilteredMessages,

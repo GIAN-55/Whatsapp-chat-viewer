@@ -39,9 +39,12 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            Settings
-          </h1>
+          <div className="flex items-center space-x-3">
+            <img src="/logo.jpg" alt="Logo" className="w-8 h-8 rounded" />
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+              Settings
+            </h1>
+          </div>
         </div>
       </div>
 

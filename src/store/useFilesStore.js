@@ -24,7 +24,9 @@ const useFilesStore = create(
       toDate: null,
 
       // Actions
-      setFiles: (files) => set({ files }),
+      setFiles: (files) => set((state) => ({ 
+        files: typeof files === 'function' ? files(state.files) : files 
+      })),
       
       selectFile: (fileId) => set((state) => ({
         selectedFiles: state.selectedFiles.includes(fileId)
@@ -72,6 +74,11 @@ const useFilesStore = create(
       getFilteredFiles: () => {
         const { files, fileTypeFilter, chatFilter, searchQuery, fromDate, toDate } = get();
         
+        if (!Array.isArray(files)) {
+          console.error('getFilteredFiles: files is not an array', files);
+          return [];
+        }
+        
         let filtered = filterService.filterByFileType(files, fileTypeFilter);
         
         if (chatFilter) {
@@ -85,7 +92,7 @@ const useFilesStore = create(
         if (searchQuery) {
           const lowerQuery = searchQuery.toLowerCase();
           filtered = filtered.filter(file => 
-            file.fileName?.toLowerCase().includes(lowerQuery)
+            file.name?.toLowerCase().includes(lowerQuery)
           );
         }
         
@@ -100,6 +107,10 @@ const useFilesStore = create(
       
       getSelectedFileObjects: () => {
         const { files, selectedFiles } = get();
+        if (!Array.isArray(files)) {
+          console.error('getSelectedFileObjects: files is not an array', files);
+          return [];
+        }
         return files.filter(file => selectedFiles.includes(file.id));
       },
       

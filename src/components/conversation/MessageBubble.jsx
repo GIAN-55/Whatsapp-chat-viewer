@@ -17,7 +17,7 @@ export function MessageBubble({ message, isInverted, selectionMode, isSelected, 
   const [mediaViewerIndex, setMediaViewerIndex] = useState(0);
 
   // Check if message is a sticker-only message
-  const isStickerOnly = message.attachments?.length === 1 && message.attachments[0].type === 'sticker';
+  const isStickerOnly = message.attachments?.length === 1 && message.attachments[0].type === 'sticker' && message.attachments[0].url;
 
   // Highlight search query in text
   const highlightText = (text, query) => {
@@ -52,7 +52,7 @@ export function MessageBubble({ message, isInverted, selectionMode, isSelected, 
     
     switch (attachment.type) {
       case 'image':
-      case 'gif':
+        if (!attachment.url) return null;
         return (
           <div 
             key={attachment.id}
@@ -69,7 +69,26 @@ export function MessageBubble({ message, isInverted, selectionMode, isSelected, 
             </div>
           </div>
         );
+      case 'gif':
+        if (!attachment.url) return null;
+        return (
+          <div 
+            key={attachment.id}
+            onClick={() => handleAttachmentClick(attachment, index)}
+            className="relative cursor-pointer group -mx-2 -my-1"
+          >
+            <img 
+              src={attachment.url} 
+              alt={attachment.fileName}
+              className="max-w-full h-auto rounded-lg"
+            />
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
+              <ImageIcon className="w-0 h-8 text-white" />
+            </div>
+          </div>
+        );
       case 'video':
+        if (!attachment.url) return null;
         return (
           <div 
             key={attachment.id}
@@ -78,14 +97,13 @@ export function MessageBubble({ message, isInverted, selectionMode, isSelected, 
           >
             <video 
               src={attachment.url}
+              controls
               className="max-w-full h-auto rounded-lg"
             />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
-              <Play className="w-8 h-8 text-white" />
-            </div>
           </div>
         );
       case 'audio':
+        if (!attachment.url) return null;
         return (
           <div key={attachment.id} className="flex items-center space-x-2 -mx-2 -my-1">
             <div className="w-10 h-10 bg-white/30 dark:bg-black/20 rounded-full flex items-center justify-center">
@@ -121,15 +139,17 @@ export function MessageBubble({ message, isInverted, selectionMode, isSelected, 
           </a>
         );
       case 'sticker':
+        if (!attachment.url) return null;
         return (
           <div 
             key={attachment.id}
             className="-mx-2 -my-1"
+            style={{ width: '20px', height: '20px', flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             <img 
               src={attachment.url} 
               alt={attachment.fileName}
-              className="max-w-[150px] h-auto"
+              style={{ width: '20px', height: '20px', maxWidth: '20px', maxHeight: '20px', objectFit: 'contain', display: 'block' }}
             />
           </div>
         );
@@ -191,7 +211,9 @@ export function MessageBubble({ message, isInverted, selectionMode, isSelected, 
           )}
           
           {/* Sticker */}
-          {message.attachments.map((attachment, index) => renderAttachment(attachment, index))}
+          <div className="w-5 h-5 flex items-center justify-center overflow-hidden">
+            {message.attachments?.filter(a => a.url).map((attachment, index) => renderAttachment(attachment, index))}
+          </div>
           
           {/* Date bar */}
           <div className="mt-1 px-2 py-0.5 bg-gray-200 dark:bg-gray-700 rounded-full text-xs opacity-70">
@@ -221,13 +243,13 @@ export function MessageBubble({ message, isInverted, selectionMode, isSelected, 
           {/* Attachments */}
           {message.attachments && message.attachments.length > 0 && (
             <div className="mt-2 space-y-2">
-              {message.attachments.map((attachment, index) => renderAttachment(attachment, index))}
+              {message.attachments.filter(a => a.url).map((attachment, index) => renderAttachment(attachment, index))}
             </div>
           )}
           
           {/* Message text - only show if not document or audio */}
           {message.text && !message.attachments?.some(a => a.type === 'document' || a.type === 'audio') && (
-            <p className="text-sm break-words mt-3">
+            <p className="text-sm break-words mt-3 whitespace-pre-wrap">
               {highlightText(message.text, searchQuery)}
             </p>
           )}

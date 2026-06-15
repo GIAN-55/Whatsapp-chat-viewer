@@ -10,7 +10,6 @@
  * @returns {Promise<void>}
  */
 export async function exportImages(files) {
-  console.log('Exporting images:', files.length);
   // Simulated export - in Phase 2 will implement real export
   return Promise.resolve();
 }
@@ -21,7 +20,6 @@ export async function exportImages(files) {
  * @returns {Promise<void>}
  */
 export async function exportVideos(files) {
-  console.log('Exporting videos:', files.length);
   // Simulated export - in Phase 2 will implement real export
   return Promise.resolve();
 }
@@ -32,7 +30,6 @@ export async function exportVideos(files) {
  * @returns {Promise<void>}
  */
 export async function exportDocuments(files) {
-  console.log('Exporting documents:', files.length);
   // Simulated export - in Phase 2 will implement real export
   return Promise.resolve();
 }
@@ -43,7 +40,6 @@ export async function exportDocuments(files) {
  * @returns {Promise<void>}
  */
 export async function exportAudios(files) {
-  console.log('Exporting audios:', files.length);
   // Simulated export - in Phase 2 will implement real export
   return Promise.resolve();
 }
@@ -54,7 +50,6 @@ export async function exportAudios(files) {
  * @returns {Promise<void>}
  */
 export async function exportLinks(links) {
-  console.log('Exporting links:', links.length);
   // Simulated export - in Phase 2 will implement real export
   return Promise.resolve();
 }
@@ -65,7 +60,6 @@ export async function exportLinks(links) {
  * @returns {Array} Selected stickers
  */
 export function selectStickers(stickers) {
-  console.log('Selecting stickers for pack:', stickers.length);
   // Simulated selection - in Phase 2 will implement real pack generation
   return stickers;
 }

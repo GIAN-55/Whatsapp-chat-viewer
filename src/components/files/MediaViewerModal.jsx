@@ -51,10 +51,11 @@ export function MediaViewerModal({ isOpen, onClose, files, initialIndex = 0, cla
     switch (currentFile.type) {
       case 'image':
       case 'gif':
+      case 'sticker':
         return (
           <img
             src={currentFile.url}
-            alt={currentFile.fileName}
+            alt={currentFile.name}
             className="max-w-full max-h-full object-contain"
           />
         );
@@ -77,7 +78,7 @@ export function MediaViewerModal({ isOpen, onClose, files, initialIndex = 0, cla
               </svg>
             </div>
             <audio src={currentFile.url} controls className="w-96" />
-            <p className="mt-4 text-gray-900 dark:text-white font-medium">{currentFile.fileName}</p>
+            <p className="mt-4 text-gray-900 dark:text-white font-medium">{currentFile.name}</p>
           </div>
         );
       default:
@@ -89,7 +90,7 @@ export function MediaViewerModal({ isOpen, onClose, files, initialIndex = 0, cla
                 <polyline points="14 2 14 8 20 8"></polyline>
               </svg>
             </div>
-            <p className="text-gray-900 dark:text-white font-medium">{currentFile.fileName}</p>
+            <p className="text-gray-900 dark:text-white font-medium">{currentFile.name}</p>
           </div>
         );
     }
@@ -136,13 +137,15 @@ export function MediaViewerModal({ isOpen, onClose, files, initialIndex = 0, cla
       </div>
 
       {/* Download button */}
-      <a
-        href={currentFile.url}
-        download={currentFile.fileName}
-        className="absolute bottom-4 right-4 bg-white/20 hover:bg-white/30 text-white p-2 rounded-full transition-colors z-10"
-      >
-        <Download className="w-6 h-6" />
-      </a>
+      {currentFile?.url && (
+        <a
+          href={currentFile.url}
+          download={currentFile.name}
+          className="absolute bottom-4 right-4 bg-white/20 hover:bg-white/30 text-white p-2 rounded-full transition-colors z-10"
+        >
+          <Download className="w-6 h-6" />
+        </a>
+      )}
     </div>
   );
 }

@@ -7,11 +7,15 @@ import { useChatOperations } from '../hooks/useChatOperations';
 import { useMessageOperations } from '../hooks/useMessageOperations';
 import useSettingsStore from '../store/useSettingsStore';
 import { generateMockMessages } from '../data/mockData';
+import indexedDBService from '../services/storage/indexedDBService';
+import { MAX_MESSAGES_INITIAL_LOAD, MESSAGES_PER_PAGE } from '../utils/constants';
 import ConversationHeader from '../components/conversation/ConversationHeader';
 import MessageList from '../components/conversation/MessageList';
 import MessageSearchBar from '../components/conversation/MessageSearchBar';
 import DateSearchModal from '../components/conversation/DateSearchModal';
+import LoadingSpinner from '../components/shared/LoadingSpinner';
 import Button from '../components/shared/Button';
+import { ExportMenu } from '../components/export/ExportMenu';
 
 const LIGHT_BG = 'https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png';
 const DARK_BG = 'https://camo.githubusercontent.com/c42c83df2fd1e442ef1e0ed69cc20d21f65308fc2f0dca2a8035360738d49c8c/68747470733a2f2f7765622e77686174736170702e636f6d2f696d672f62672d636861742d74696c652d6461726b5f61346265353132653731393562366237333364393131306234303866303735642e706e67';
@@ -33,22 +37,138 @@ export default function ConversationPage() {
     searchMessages,
     toggleInversion,
     goToNextResult,
-    goToPreviousResult
+    goToPreviousResult,
+    resetLoad,
+    loadedCount
   } = useMessageOperations();
 
   const [showSearch, setShowSearch] = useState(false);
   const [showDateSearch, setShowDateSearch] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedMessages, setSelectedMessages] = useState(new Set());
+  const [showExportMenu, setShowExportMenu] = useState(false);
   const messageListRef = useRef(null);
+  const [allMessages, setAllMessages] = useState([]);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadAll, setLoadAll] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [loadingAction, setLoadingAction] = useState(null);
 
   useEffect(() => {
     if (chatId && chatId !== currentChatId) {
-      // Load mock messages for this chat
-      const mockMessages = generateMockMessages(chatId, 100);
-      loadChat(chatId, mockMessages);
+      
+      // Reset loaded state when switching chats
+      resetLoad();
+      setAllMessages([]);
+      setIsNavigating(true);
+      
+      // Check if this is an imported chat
+      if (selectedChat && selectedChat.isImported) {
+        // Load messages from IndexedDB - no limit to load all messages
+        indexedDBService.getMessages(chatId).then(messages => {
+          // Sort messages from oldest to newest
+          const sortedMessages = messages.sort((a, b) => {
+            const dateA = new Date(a.timestamp);
+            const dateB = new Date(b.timestamp);
+            return dateA - dateB;
+          });
+          setAllMessages(sortedMessages);
+          
+          // For large chats (>5000 messages), load from oldest first
+          if (sortedMessages.length > 5000) {
+            const initialMessages = sortedMessages.slice(0, MAX_MESSAGES_INITIAL_LOAD);
+            loadChat(chatId, initialMessages);
+          } else {
+            // For smaller chats, load newest messages first
+            const initialMessages = sortedMessages.slice(-MAX_MESSAGES_INITIAL_LOAD);
+            loadChat(chatId, initialMessages);
+          }
+          setIsNavigating(false);
+        }).catch(error => {
+          console.error('Error loading messages from IndexedDB:', error);
+          loadChat(chatId, []);
+          setIsNavigating(false);
+        });
+      } else if (import.meta.env.VITE_USE_MOCK_DATA === 'true') {
+        // Load mock messages for this chat
+        const mockMessages = generateMockMessages(chatId, 100);
+        setAllMessages(mockMessages);
+        loadChat(chatId, mockMessages);
+        setIsNavigating(false);
+      } else {
+        // No messages available
+        loadChat(chatId, []);
+        setIsNavigating(false);
+      }
     }
-  }, [chatId, currentChatId, loadChat]);
+  }, [chatId, currentChatId]);
+
+  // Infinite scroll handler - load older messages when scrolling up
+  const handleScroll = (e) => {
+    const { scrollTop, scrollHeight, clientHeight } = e.target;
+    
+    // If loadAll is active, load all messages in chunks
+    if (loadAll && !isLoadingMore && loadedCount < allMessages.length) {
+      loadMoreMessages();
+      return;
+    }
+    
+    // Check if user scrolled near top (within 100px) to load older messages
+    if (scrollTop < 100 && !isLoadingMore && loadedCount < allMessages.length) {
+      loadMoreMessages();
+    }
+    
+    // Also load more if we're not at the top but have many messages loaded
+    // This helps with large chats to load progressively
+    if (scrollTop < 500 && !isLoadingMore && loadedCount < allMessages.length && loadedCount >= MAX_MESSAGES_INITIAL_LOAD) {
+      loadMoreMessages();
+    }
+    
+    // Stop loadAll if user scrolls down (cancel full load)
+    if (loadAll && scrollTop > 500) {
+      setLoadAll(false);
+    }
+  };
+
+  const loadMoreMessages = () => {
+    if (isLoadingMore || loadedCount >= allMessages.length) return;
+    
+    setIsLoadingMore(true);
+    // Load larger chunks when loadAll is active
+    const chunkSize = loadAll ? 1000 : MESSAGES_PER_PAGE;
+    
+    // Determine if we're loading from oldest (large chat) or newest (small chat)
+    const isLargeChat = allMessages.length > 5000;
+    let newMessages;
+    
+    if (isLargeChat) {
+      // Loading from oldest - load newer messages as we scroll down
+      const newCount = Math.min(loadedCount + chunkSize, allMessages.length);
+      newMessages = allMessages.slice(0, newCount);
+    } else {
+      // Loading from newest - load older messages as we scroll up
+      const newCount = Math.min(loadedCount + chunkSize, allMessages.length);
+      newMessages = allMessages.slice(-newCount);
+    }
+    
+    // Maintain scroll position
+    const currentScrollTop = messageListRef.current?.scrollTop || 0;
+    const currentScrollHeight = messageListRef.current?.scrollHeight || 0;
+    
+    setTimeout(() => {
+      loadChat(chatId, newMessages);
+      setIsLoadingMore(false);
+      
+      // Restore scroll position after loading more messages
+      setTimeout(() => {
+        if (messageListRef.current) {
+          const newScrollHeight = messageListRef.current.scrollHeight;
+          const scrollDiff = newScrollHeight - currentScrollHeight;
+          messageListRef.current.scrollTop = currentScrollTop + scrollDiff;
+        }
+      }, 50);
+    }, 100);
+  };
 
   // Keyboard shortcut for search (Ctrl+F or Cmd+F)
   useEffect(() => {
@@ -68,6 +188,19 @@ export default function ConversationPage() {
   };
 
   const handleSearch = (query) => {
+    // Search in all messages, not just visible ones
+    if (!query.trim()) {
+      searchMessages('');
+      return;
+    }
+    
+    const lowerQuery = query.toLowerCase();
+    const results = allMessages.filter(msg => 
+      msg.text?.toLowerCase().includes(lowerQuery) ||
+      msg.sender?.toLowerCase().includes(lowerQuery)
+    );
+    
+    // Store search results in the conversation store
     searchMessages(query);
   };
 
@@ -98,44 +231,66 @@ export default function ConversationPage() {
   };
 
   const handleMenuAction = (action) => {
+    setLoadingAction(action);
+    
     switch (action) {
       case 'searchMessages':
         setShowSearch(!showSearch);
+        setLoadingAction(null);
         break;
       case 'searchByDate':
         setShowDateSearch(true);
+        setLoadingAction(null);
         break;
       case 'viewAttachments':
         navigate(`/conversation/${chatId}/attachments`);
+        setLoadingAction(null);
         break;
       case 'invertMessages':
         toggleInversion();
+        setLoadingAction(null);
         break;
       case 'goToStart':
-        if (messageListRef.current && visibleMessages.length > 0) {
-          const firstMessage = messageListRef.current.querySelector('[data-message-id]');
-          if (firstMessage) {
-            firstMessage.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          } else {
-            messageListRef.current.scrollTop = 0;
-          }
+        // Load all messages and scroll to first
+        if (allMessages.length > 0) {
+          setIsNavigating(true);
+          loadChat(chatId, allMessages);
+          // Wait for messages to be loaded then scroll
+          setTimeout(() => {
+            if (messageListRef.current) {
+              messageListRef.current.scrollTop = 0;
+            }
+            setIsNavigating(false);
+            setLoadingAction(null);
+          }, 500);
+        } else {
+          setLoadingAction(null);
         }
         break;
       case 'goToEnd':
-        if (messageListRef.current && visibleMessages.length > 0) {
-          const lastMessage = messageListRef.current.querySelector('[data-message-id]:last-child');
-          if (lastMessage) {
-            lastMessage.scrollIntoView({ behavior: 'smooth', block: 'end' });
-          } else {
-            messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
-          }
+        // Load all messages and scroll to last
+        if (allMessages.length > 0) {
+          setIsNavigating(true);
+          loadChat(chatId, allMessages);
+          // Wait for messages to be loaded then scroll
+          setTimeout(() => {
+            if (messageListRef.current) {
+              messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
+            }
+            setIsNavigating(false);
+            setLoadingAction(null);
+          }, 500);
+        } else {
+          setLoadingAction(null);
         }
         break;
       case 'selectMessages':
         setSelectionMode(!selectionMode);
         setSelectedMessages(new Set());
+        setLoadingAction(null);
         break;
       default:
+        setLoadingAction(null);
         break;
     }
   };
@@ -192,6 +347,11 @@ export default function ConversationPage() {
     if (newSelection.has(messageId)) {
       newSelection.delete(messageId);
     } else {
+      // Limit to 30 messages max
+      if (newSelection.size >= 30) {
+        alert('Maximum 30 messages can be selected for export');
+        return;
+      }
       newSelection.add(messageId);
     }
     setSelectedMessages(newSelection);
@@ -215,7 +375,9 @@ export default function ConversationPage() {
   };
 
   const handleExportSelected = () => {
-    alert(`Export ${selectedMessages.size} messages - Coming soon`);
+    if (selectedMessages.size > 0) {
+      setShowExportMenu(true);
+    }
   };
 
   const backgroundStyle = {
@@ -261,6 +423,8 @@ export default function ConversationPage() {
           chat={selectedChat}
           onBack={handleBack}
           onMenuAction={handleMenuAction}
+          isLoading={isNavigating || isLoadingMore}
+          loadingAction={loadingAction}
         />
 
       {/* Selection Toolbar */}
@@ -314,7 +478,12 @@ export default function ConversationPage() {
       )}
 
       {/* Message List */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-hidden relative">
+        {isNavigating && (
+          <div className="absolute inset-0 flex items-center justify-center bg-white/50 dark:bg-gray-900/50 z-10">
+            <LoadingSpinner size="lg" />
+          </div>
+        )}
         <MessageList
           ref={messageListRef}
           messages={visibleMessages}
@@ -323,6 +492,7 @@ export default function ConversationPage() {
           selectedMessages={selectedMessages}
           onToggleSelection={handleToggleMessageSelection}
           searchQuery={searchQuery}
+          onScroll={handleScroll}
         />
       </div>
 
@@ -333,6 +503,16 @@ export default function ConversationPage() {
         onSearch={handleDateSearch}
         minDate={minDate}
         maxDate={maxDate}
+      />
+
+      {/* Export Menu */}
+      <ExportMenu
+        isOpen={showExportMenu}
+        onClose={() => setShowExportMenu(false)}
+        selectedItems={[]}
+        fileType={null}
+        chatName={selectedChat?.name || 'Chat'}
+        messages={Array.from(selectedMessages).map(id => messages.find(m => m.id === id)).filter(Boolean)}
       />
       </div>
     </div>

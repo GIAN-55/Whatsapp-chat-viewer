@@ -42,9 +42,17 @@ const useConversationStore = create((set, get) => ({
     isInverted: !state.isInverted
   })),
   
-  loadMoreMessages: () => set((state) => ({
-    loadedCount: state.loadedCount + MESSAGES_PER_PAGE
-  })),
+  loadMoreMessages: () => set((state) => {
+    const totalMessages = state.messages.length;
+    const nextCount = Math.min(totalMessages, state.loadedCount + MESSAGES_PER_PAGE);
+    return { loadedCount: nextCount };
+  }),
+  
+  setLoadedCount: (count) => set((state) => {
+    const totalMessages = state.messages.length;
+    const nextCount = Math.max(0, Math.min(totalMessages, count));
+    return { loadedCount: nextCount };
+  }),
   
   resetLoadedCount: () => set({ loadedCount: MAX_MESSAGES_INITIAL_LOAD }),
   

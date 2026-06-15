@@ -7,7 +7,7 @@ import Button from '../shared/Button';
 import ChatMenu from './ChatMenu';
 import { cn } from '../../utils/cn';
 
-export function ConversationHeader({ chat, onBack, onMenuAction, className }) {
+export function ConversationHeader({ chat, onBack, onMenuAction, className, isLoading = false, loadingAction = null }) {
   return (
     <div className={cn(
       'bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10',
@@ -42,6 +42,8 @@ export function ConversationHeader({ chat, onBack, onMenuAction, className }) {
           onGoToStart={() => onMenuAction?.('goToStart')}
           onGoToEnd={() => onMenuAction?.('goToEnd')}
           onSelectMessages={() => onMenuAction?.('selectMessages')}
+          isLoading={isLoading}
+          loadingAction={loadingAction}
         />
       </div>
     </div>

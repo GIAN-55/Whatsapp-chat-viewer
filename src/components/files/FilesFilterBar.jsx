@@ -1,7 +1,7 @@
 /**
  * FilesFilterBar Component - Filter and sort controls for files
  */
-import { Search, Grid, List, ArrowUpDown } from 'lucide-react';
+import { Search, Grid, List, ArrowUpDown, Filter, X } from 'lucide-react';
 import Input from '../shared/Input';
 import Button from '../shared/Button';
 import { cn } from '../../utils/cn';
@@ -14,6 +14,8 @@ export function FilesFilterBar({
   sortOrder,
   onSortOrderChange,
   hideViewModeToggle = false,
+  onFilterToggle,
+  showFilters,
   className 
 }) {
   return (
@@ -30,8 +32,16 @@ export function FilesFilterBar({
             placeholder="Search files..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10"
+            className="pl-10 pr-10"
           />
+          {searchQuery && (
+            <button
+              onClick={() => onSearchChange('')}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
         
         {/* View Mode Toggle */}
@@ -72,6 +82,22 @@ export function FilesFilterBar({
           <ArrowUpDown className="w-4 h-4" />
           <span>{sortOrder === 'asc' ? 'Oldest' : 'Newest'}</span>
         </Button>
+
+        {/* Filter Toggle Button */}
+        {onFilterToggle && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onFilterToggle}
+            className={cn(
+              'flex items-center space-x-2 hover:bg-whatsapp-green hover:text-white transition-colors',
+              showFilters ? 'bg-whatsapp-green text-white' : ''
+            )}
+          >
+            <Filter className="w-4 h-4" />
+            <span>Filters</span>
+          </Button>
+        )}
       </div>
     </div>
   );

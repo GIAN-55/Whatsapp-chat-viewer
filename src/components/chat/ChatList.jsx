@@ -4,7 +4,7 @@
 import ChatItem from './ChatItem';
 import { cn } from '../../utils/cn';
 
-export function ChatList({ chats, selectedChatId, onChatSelect, className }) {
+export function ChatList({ chats, selectedChatId, onChatSelect, onRename, onDelete, onUpdate, onSettings, className }) {
   if (chats.length === 0) {
     return (
       <div className={cn('flex flex-col items-center justify-center p-8', className)}>
@@ -23,6 +23,10 @@ export function ChatList({ chats, selectedChatId, onChatSelect, className }) {
           chat={chat}
           onClick={onChatSelect}
           isSelected={chat.id === selectedChatId}
+          onRename={onRename}
+          onDelete={onDelete}
+          onUpdate={onUpdate}
+          onSettings={onSettings}
         />
       ))}
     </div>

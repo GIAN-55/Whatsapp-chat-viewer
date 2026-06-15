@@ -4,7 +4,7 @@
 import FileCard from './FileCard';
 import { cn } from '../../utils/cn';
 
-export function FilesList({ files, selectedFiles, onSelect, onMediaClick, className }) {
+export function FilesList({ files, selectedFiles, onSelect, onMediaClick, className, disabledFiles }) {
   if (files.length === 0) {
     return (
       <div className={cn('flex items-center justify-center p-8', className)}>
@@ -25,6 +25,7 @@ export function FilesList({ files, selectedFiles, onSelect, onMediaClick, classN
           onSelect={onSelect}
           onMediaClick={() => onMediaClick?.(file, index)}
           viewMode="list"
+          disabled={disabledFiles?.includes(file.id)}
         />
       ))}
     </div>

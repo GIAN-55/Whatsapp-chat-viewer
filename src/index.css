@@ -17,3 +17,20 @@ body {
 #root {
   min-height: 100vh;
 }
+
+/* Force stickers to be small in conversation - use max specificity */
+.sticker-image,
+img[src*="sticker"],
+.w-5 img,
+.h-5 img,
+img[alt*="sticker"],
+div[class*="flex"] img[alt*="sticker"],
+div[class*="flex"] img[src*="sticker"] {
+  width: 20px !important;
+  height: 20px !important;
+  max-width: 20px !important;
+  max-height: 20px !important;
+  object-fit: contain !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}

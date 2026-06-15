@@ -4,7 +4,7 @@
 import FileCard from './FileCard';
 import { cn } from '../../utils/cn';
 
-export function FilesGrid({ files, selectedFiles, onSelect, onMediaClick, className }) {
+export function FilesGrid({ files, selectedFiles, onSelect, onMediaClick, className, disabledFiles }) {
   if (files.length === 0) {
     return (
       <div className={cn('flex items-center justify-center p-8', className)}>
@@ -28,6 +28,7 @@ export function FilesGrid({ files, selectedFiles, onSelect, onMediaClick, classN
           onSelect={onSelect}
           onMediaClick={() => onMediaClick?.(file, index)}
           viewMode="grid"
+          disabled={disabledFiles?.includes(file.id)}
         />
       ))}
     </div>

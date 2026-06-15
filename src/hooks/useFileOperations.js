@@ -45,6 +45,31 @@ export function useFileOperations() {
   };
 
   const toggleSelection = (fileId) => {
+    const file = files.find(f => f.id === fileId);
+    if (!file) {
+      toggleFileSelection(fileId);
+      return;
+    }
+    
+    // Check if selecting a sticker/gif and prevent mixing static/animated
+    if (file.type === 'sticker') {
+      const selectedObjects = getSelectedFileObjects();
+      const hasStatic = selectedObjects.some(f => f.type === 'sticker' && !f.isAnimated);
+      const hasAnimated = selectedObjects.some(f => f.type === 'sticker' && f.isAnimated);
+      
+      // If trying to select a static sticker but already have animated selected
+      if (!file.isAnimated && hasAnimated) {
+        alert('Cannot mix static and animated stickers');
+        return;
+      }
+      
+      // If trying to select an animated sticker but already have static selected
+      if (file.isAnimated && hasStatic) {
+        alert('Cannot mix static and animated stickers');
+        return;
+      }
+    }
+    
     toggleFileSelection(fileId);
   };
 
@@ -57,6 +82,8 @@ export function useFileOperations() {
   };
 
   const filterByType = (type) => {
+    // Clear selection when changing file type
+    clearSelection();
     setFilter(type);
   };
 
