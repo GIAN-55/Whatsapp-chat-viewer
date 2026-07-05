@@ -56,7 +56,3 @@ npm run preview
 - **Zustand** - State management
 - **Tailwind CSS** - Styling
 - **Lucide React** - Icons
-
-## License
-
-MIT
